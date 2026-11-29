@@ -5,7 +5,6 @@ from pathlib import Path
 from re import Pattern
 from subprocess import PIPE, run
 
-# Note: typing.Pattern is deprecated, for removal in 3.13 in favour of re.Pattern introduced in 3.8
 import pytest
 
 NOTEBOOKS_FOLDER = Path('tests/e2e_notebooks')
