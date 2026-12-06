@@ -23,16 +23,16 @@ jobs:
       matrix:
         case:
           - name: clean notebook should pass
-            path: tests/e2e_notebooks/test_nochange.ipynb
+            path: tests/fixtures/e2e/no_change/test_nochange.ipynb
             expect_failure: false
           - name: clean notebook with parentheses in filename should pass
-            path: tests/e2e_notebooks/test (nochange).ipynb
+            path: tests/fixtures/e2e/no_change/test (nochange).ipynb
             expect_failure: false
           - name: dirty notebook with space in filename should fail
-            path: tests/e2e_notebooks/test metadata.ipynb
+            path: tests/fixtures/e2e/metadata/test metadata.ipynb
             expect_failure: true
           - name: dirty notebook should fail
-            path: tests/e2e_notebooks/test_metadata.ipynb
+            path: tests/fixtures/e2e/metadata/test_metadata.ipynb
             expect_failure: true
     steps:
       - name: Checkout repository

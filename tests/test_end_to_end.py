@@ -6,81 +6,9 @@ from re import Pattern
 from subprocess import PIPE, run
 
 import pytest
+from e2e_cases import DRY_RUN_CASES, ERR_OUTPUT_CASES, TEST_CASES
 
-NOTEBOOKS_FOLDER = Path('tests/e2e_notebooks')
-
-TEST_CASES = [
-    ('test_drop_empty_cells.ipynb', 'test_drop_empty_cells_dontdrop.ipynb.expected', []),
-    ('test_drop_empty_cells.ipynb', 'test_drop_empty_cells.ipynb.expected', ['--drop-empty-cells']),
-    ('test_drop_tagged_cells.ipynb', 'test_drop_tagged_cells_dontdrop.ipynb.expected', []),
-    ('test_drop_tagged_cells.ipynb', 'test_drop_tagged_cells.ipynb.expected', ['--drop-tagged-cells=test']),
-    (
-        'test_drop_tagged_cells.ipynb',
-        'test_drop_multiple_tagged_cells.ipynb.expected',
-        ['--drop-tagged-cells', 'test test2'],
-    ),
-    ('test_execution_timing.ipynb', 'test_execution_timing.ipynb.expected', []),
-    ('test_max_size.ipynb', 'test_max_size.ipynb.expected', ['--max-size', '50', '--keep-id']),
-    ('test_max_size.ipynb', 'test_max_size.ipynb.expected_sequential_id', ['--max-size', '50']),
-    ('test_empty_metadata.ipynb', 'test_empty_metadata.ipynb.expected', []),
-    ('test_metadata.ipynb', 'test_metadata.ipynb.expected', []),
-    ('test metadata.ipynb', 'test_metadata.ipynb.expected', []),
-    (
-        'test_metadata.ipynb',
-        'test_metadata_extra_keys.ipynb.expected',
-        ['--extra-keys', 'metadata.kernelspec metadata.language_info'],
-    ),
-    ('test_metadata.ipynb', 'test_metadata_keep_count.ipynb.expected', ['--keep-count']),
-    ('test_metadata.ipynb', 'test_metadata_keep_output.ipynb.expected', ['--keep-output']),
-    ('test_metadata.ipynb', 'test_metadata_keep_output_keep_count.ipynb.expected', ['--keep-output', '--keep-count']),
-    ('test_metadata_notebook.ipynb', 'test_metadata_notebook.ipynb.expected', []),
-    (
-        'test_keep_metadata_keys.ipynb',
-        'test_keep_metadata_keys.ipynb.expected',
-        ['--keep-metadata-keys', 'cell.metadata.scrolled cell.metadata.collapsed metadata.a'],
-    ),
-    (
-        'test_metadata_period.ipynb',
-        'test_metadata_period.ipynb.expected',
-        [
-            '--extra-keys',
-            'cell.metadata.application/vnd.databricks.v1+cell metadata.application/vnd.databricks.v1+notebook',
-        ],
-    ),
-    ('test_strip_init_cells.ipynb', 'test_strip_init_cells.ipynb.expected', ['--strip-init-cells']),
-    ('test_nbformat2.ipynb', 'test_nbformat2.ipynb.expected', []),
-    ('test_nbformat45.ipynb', 'test_nbformat45.ipynb.expected', ['--keep-id']),
-    ('test_nbformat45.ipynb', 'test_nbformat45.ipynb.expected_sequential_id', []),
-    ('test_missing_nbformat.ipynb', 'test_missing_nbformat.ipynb.expected', []),
-    ('test_unicode.ipynb', 'test_unicode.ipynb.expected', []),
-    ('test_widgets.ipynb', 'test_widgets.ipynb.expected', []),
-    ('test_zeppelin.zpln', 'test_zeppelin.zpln.expected', ['--mode', 'zeppelin']),
-]
-
-DRY_RUN_CASES = [
-    ('test_metadata.ipynb', [], True),
-    ('test_zeppelin.zpln', ['--mode', 'zeppelin'], True),
-    ('test_nochange.ipynb', [], False),
-    ('test (nochange).ipynb', [], False),
-]
-
-ERR_OUTPUT_CASES = [
-    (
-        'test_metadata.ipynb',
-        ['Ignoring invalid extra key `invalid`', 'Ignoring invalid extra key `foo.invalid`'],
-        ['--extra-keys', 'invalid foo.invalid'],
-    ),
-    (
-        'test_metadata_exception.ipynb',
-        [
-            re.compile(
-                '.*MetadataError: cell metadata contradicts tags: `keep_output` is false, but `keep_output` in tags'
-            )
-        ],
-        [],
-    ),
-    ('test_invalid_json.ipynb', ['No valid notebook detected on stdin'], []),
-]
+NOTEBOOKS_FOLDER = Path('tests/fixtures/e2e')
 
 
 def nbstripout_exe():
@@ -89,14 +17,14 @@ def nbstripout_exe():
 
 @pytest.mark.parametrize('input_file, expected_file, args', TEST_CASES)
 @pytest.mark.parametrize('verify', (True, False))
-def test_end_to_end_stdin(input_file: str, expected_file: str, args: list[str], verify: bool):
-    with open(NOTEBOOKS_FOLDER / expected_file, mode='r') as f:
+def test_end_to_end_stdin(input_file: Path, expected_file: str, args: list[str], verify: bool):
+    with open(expected_file) as f:
         expected = f.read()
 
-    with open(NOTEBOOKS_FOLDER / input_file, mode='r') as f:
+    with open(input_file) as f:
         input_ = f.read()
 
-    with open(NOTEBOOKS_FOLDER / input_file, mode='r') as f:
+    with open(input_file) as f:
         args = [nbstripout_exe()] + args
         if verify:
             args.append('--verify')
@@ -113,16 +41,17 @@ def test_end_to_end_stdin(input_file: str, expected_file: str, args: list[str], 
 
 @pytest.mark.parametrize('input_file, expected_file, args', TEST_CASES)
 @pytest.mark.parametrize('verify', (True, False))
-def test_end_to_end_file(input_file: str, expected_file: str, args: list[str], tmp_path, verify: bool):
-    with open(NOTEBOOKS_FOLDER / expected_file, mode='r') as f:
+def test_end_to_end_file(input_file: Path, expected_file: str, args: list[str], tmp_path, verify: bool):
+    with open(expected_file) as f:
         expected = f.read()
 
-    p = tmp_path / input_file
-    with open(NOTEBOOKS_FOLDER / input_file, mode='r') as f:
+    p = tmp_path / input_file.name
+    with open(input_file) as f:
         p.write_text(f.read())
 
-    with open(NOTEBOOKS_FOLDER / input_file, mode='r') as f:
+    with open(input_file) as f:
         input_ = f.read()
+    p.write_text(input_)
 
     args = [nbstripout_exe(), p] + args
     if verify:
@@ -136,7 +65,7 @@ def test_end_to_end_file(input_file: str, expected_file: str, args: list[str], t
             assert pc.returncode == 1
 
         # Since verify implies --dry-run, we make sure the file is not modified
-        with open(NOTEBOOKS_FOLDER / input_file, mode='r') as f:
+        with open(p) as f:
             output_ = f.read()
 
         assert output_ == input_
@@ -147,10 +76,10 @@ def test_end_to_end_file(input_file: str, expected_file: str, args: list[str], t
 
 @pytest.mark.parametrize('input_file, extra_args, any_change', DRY_RUN_CASES)
 @pytest.mark.parametrize('verify', (True, False))
-def test_dry_run_stdin(input_file: str, extra_args: list[str], any_change: bool, verify: bool):
+def test_dry_run_stdin(input_file: Path, extra_args: list[str], any_change: bool, verify: bool):
     expected = 'Dry run: would have stripped input from stdin\n'
 
-    with open(NOTEBOOKS_FOLDER / input_file, mode='r') as f:
+    with open(input_file) as f:
         args = [nbstripout_exe(), '--dry-run'] + extra_args
         if verify:
             args.append('--verify')
@@ -163,11 +92,11 @@ def test_dry_run_stdin(input_file: str, extra_args: list[str], any_change: bool,
 
 @pytest.mark.parametrize('input_file, extra_args, any_change', DRY_RUN_CASES)
 @pytest.mark.parametrize('verify', (True, False))
-def test_dry_run_args(input_file: str, extra_args: list[str], any_change: bool, verify: bool):
-    expected_regex = re.compile(f'Dry run: would have stripped .*[/\\\\]{input_file}\n')
+def test_dry_run_args(input_file: Path, extra_args: list[str], any_change: bool, verify: bool):
+    expected_regex = re.compile(f'Dry run: would have stripped {re.escape(str(input_file))}\n')
     args = [
         nbstripout_exe(),
-        str(NOTEBOOKS_FOLDER / input_file),
+        str(input_file),
         '--dry-run',
     ] + extra_args
     if verify:
@@ -180,8 +109,8 @@ def test_dry_run_args(input_file: str, extra_args: list[str], any_change: bool, 
 
 
 @pytest.mark.parametrize('input_file, expected_errs, extra_args', ERR_OUTPUT_CASES)
-def test_make_errors(input_file: str, expected_errs: list[str | Pattern], extra_args: list[str]):
-    with open(NOTEBOOKS_FOLDER / input_file, mode='r') as f:
+def test_make_errors(input_file: Path, expected_errs: list[str | Pattern], extra_args: list[str]):
+    with open(input_file) as f:
         pc = run([nbstripout_exe(), '--dry-run'] + extra_args, stdin=f, stderr=PIPE, text=True, check=False)
         err_output = pc.stderr
 
@@ -193,7 +122,7 @@ def test_make_errors(input_file: str, expected_errs: list[str | Pattern], extra_
 
 
 def test_nochange_notebook_unchanged():
-    ipynb_file = NOTEBOOKS_FOLDER / 'test_nochange.ipynb'
+    ipynb_file = NOTEBOOKS_FOLDER / 'no_change' / 'test_nochange.ipynb'
     ipynb_mtime_before = ipynb_file.stat().st_mtime_ns
 
     run([nbstripout_exe(), ipynb_file], check=False)
@@ -201,7 +130,7 @@ def test_nochange_notebook_unchanged():
 
     assert ipynb_mtime_after == ipynb_mtime_before
 
-    zpln_file = NOTEBOOKS_FOLDER / 'test_zeppelin.zpln.expected'
+    zpln_file = NOTEBOOKS_FOLDER / 'zeppelin' / 'test_zeppelin.zpln.expected'
     zpln_mtime_before = zpln_file.stat().st_mtime_ns
 
     run([nbstripout_exe(), '--force', '--mode', 'zeppelin', zpln_file], check=False)
@@ -211,7 +140,9 @@ def test_nochange_notebook_unchanged():
 
 
 def test_newline_behavior(tmp_path: Path):
-    input_content = (NOTEBOOKS_FOLDER / 'test_drop_empty_cells.ipynb').read_bytes().replace(b'\n', b'\r\n')
+    input_content = (
+        (NOTEBOOKS_FOLDER / 'drop_cells' / 'test_drop_empty_cells.ipynb').read_bytes().replace(b'\n', b'\r\n')
+    )
 
     to_os_eol = tmp_path / 'should-have-os-eol.ipynb'
     to_os_eol.write_bytes(input_content)

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 # fix this before pytester.chdir() happens
-NOTEBOOKS_FOLDER = Path('tests').absolute()
+DIFF_FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'diff'
 
 
 def test_install(pytester: pytest.Pytester):
@@ -141,8 +141,8 @@ def test_git_diff_nodiff(pytester: pytest.Pytester):
         '--exit-code',
         '-a',
         '--no-prefix',
-        NOTEBOOKS_FOLDER / 'test_diff.ipynb',
-        NOTEBOOKS_FOLDER / 'test_diff_output.ipynb',
+        DIFF_FIXTURES / 'test_diff.ipynb',
+        DIFF_FIXTURES / 'test_diff_output.ipynb',
     )
     assert r.ret == 0
     assert not r.outlines
@@ -157,8 +157,8 @@ def test_git_diff_diff(pytester: pytest.Pytester):
         'git',
         'diff',
         '--no-index',
-        NOTEBOOKS_FOLDER / 'test_diff.ipynb',
-        NOTEBOOKS_FOLDER / 'test_diff_different_extrakeys.ipynb',
+        DIFF_FIXTURES / 'test_diff.ipynb',
+        DIFF_FIXTURES / 'test_diff_different_extrakeys.ipynb',
     )
     assert r.ret == 1
     r.stdout.fnmatch_lines(
@@ -199,8 +199,8 @@ def test_git_diff_extrakeys(pytester: pytest.Pytester):
         'git',
         'diff',
         '--no-index',
-        NOTEBOOKS_FOLDER / 'test_diff.ipynb',
-        NOTEBOOKS_FOLDER / 'test_diff_different_extrakeys.ipynb',
+        DIFF_FIXTURES / 'test_diff.ipynb',
+        DIFF_FIXTURES / 'test_diff_different_extrakeys.ipynb',
     )
     assert r.ret == 1
     r.stdout.fnmatch_lines(
@@ -232,8 +232,8 @@ def test_git_diff_keepmetadatakeys(pytester: pytest.Pytester):
         'git',
         'diff',
         '--no-index',
-        NOTEBOOKS_FOLDER / 'test_diff.ipynb',
-        NOTEBOOKS_FOLDER / 'test_diff_different_extrakeys.ipynb',
+        DIFF_FIXTURES / 'test_diff.ipynb',
+        DIFF_FIXTURES / 'test_diff_different_extrakeys.ipynb',
     )
     assert r.ret == 1
     r.stdout.fnmatch_lines(

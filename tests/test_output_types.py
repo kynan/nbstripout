@@ -1,19 +1,19 @@
-import os
 from copy import deepcopy
+from pathlib import Path
 
 import nbformat
 import pytest
 
 from nbstripout import NotebookContainsError, strip_output
 
-directory = os.path.dirname(__file__)
+OUTPUT_FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'output'
 
 
 @pytest.fixture
 def orig_nb():
     # Grab the original notebook
     fname = 'test_output_types.ipynb'
-    return nbformat.read(os.path.join(directory, fname), nbformat.NO_CONVERT)
+    return nbformat.read(OUTPUT_FIXTURES / fname, nbformat.NO_CONVERT)
 
 
 def test_drop_errors(orig_nb):
