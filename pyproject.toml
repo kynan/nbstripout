@@ -77,8 +77,5 @@ line-length = 120
 indent-width = 4
 extend-exclude = ["*.ipynb"]
 
-[tool.ruff.lint]
-ignore = ["PLW1510"]
-
 [tool.ruff.format]
 quote-style = "single"
