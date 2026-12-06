@@ -1,25 +1,25 @@
-import os
 import re
 from copy import deepcopy
+from pathlib import Path
 
 import nbformat
 import pytest
 
 from nbstripout import MetadataError, strip_output
 
-directory = os.path.dirname(__file__)
+OUTPUT_FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'output'
 
 
 @pytest.fixture
 def orig_nb():
     fname = 'test_keep_output_tags.ipynb'
-    return nbformat.read(os.path.join(directory, fname), nbformat.NO_CONVERT)
+    return nbformat.read(OUTPUT_FIXTURES / fname, nbformat.NO_CONVERT)
 
 
 @pytest.fixture
 def nb_with_exception():
     fname = 'test_keep_output_tags_exception.ipynb'
-    return nbformat.read(os.path.join(directory, fname), nbformat.NO_CONVERT)
+    return nbformat.read(OUTPUT_FIXTURES / fname, nbformat.NO_CONVERT)
 
 
 def test_cells(orig_nb):
