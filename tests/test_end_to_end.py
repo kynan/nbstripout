@@ -139,6 +139,25 @@ def test_nochange_notebook_unchanged():
     assert zpln_mtime_after == zpln_mtime_before
 
 
+@pytest.mark.parametrize('option', ('--verify', '--dry-run', '--textconv'))
+def test_read_only_notebook(tmp_path: Path, option: str):
+    source = NOTEBOOKS_FOLDER / 'no_change' / 'test_nochange.ipynb'
+    notebook = tmp_path / source.name
+    contents = source.read_bytes()
+    notebook.write_bytes(contents)
+    mode = notebook.stat().st_mode
+    notebook.chmod(mode & ~0o222)
+    try:
+        if os.access(notebook, os.W_OK):
+            pytest.skip('The current user can still write to the notebook')
+        result = run([nbstripout_exe(), option, notebook], stdout=PIPE, encoding='utf-8', check=True)
+    finally:
+        notebook.chmod(mode)
+
+    assert result.stdout == (source.read_text(encoding='utf-8') if option == '--textconv' else '')
+    assert notebook.read_bytes() == contents
+
+
 def test_newline_behavior(tmp_path: Path):
     input_content = (
         (NOTEBOOKS_FOLDER / 'drop_cells' / 'test_drop_empty_cells.ipynb').read_bytes().replace(b'\n', b'\r\n')
