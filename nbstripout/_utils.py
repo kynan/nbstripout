@@ -165,9 +165,9 @@ def strip_output(
         pop_recursive(nb.metadata, key=field)
 
     conditionals = []
-    # Keep cells if they have any `source` line that contains non-whitespace
     if drop_empty_cells:
-        conditionals.append(lambda c: any(line.strip() for line in c.get('source', [])))
+        # Code cells in nbformat 2 and 3 store their source in `input`.
+        conditionals.append(lambda c: any(line.strip() for line in c.get('source', c.get('input', []))))
     for tag_to_drop in drop_tagged_cells:
         conditionals.append(lambda c, tag_to_drop=tag_to_drop: tag_to_drop not in c.get('metadata', {}).get('tags', []))
 
