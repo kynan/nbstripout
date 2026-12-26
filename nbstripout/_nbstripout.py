@@ -629,14 +629,15 @@ def main():
     output_stream = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', newline=newline)
 
     process_notebook = {'jupyter': process_jupyter_notebook, 'zeppelin': process_zeppelin_notebook}[args.mode]
+    in_place = not (args.textconv or args.dry_run)
     any_change = False
     for filename in args.files:
         if not (args.force or filename.endswith(('.ipynb', '.zpln'))):
             continue
 
         try:
-            with open(filename, 'r+', encoding='utf8', newline=newline) as f:
-                out = output_stream if args.textconv or args.dry_run else f
+            with open(filename, 'r+' if in_place else 'r', encoding='utf8', newline=newline) as f:
+                out = f if in_place else output_stream
                 if process_notebook(
                     input_stream=f, output_stream=out, args=args, extra_keys=extra_keys, filename=filename
                 ):
