@@ -127,6 +127,17 @@ DRY_RUN_CASES = [
     (fixture('no_change', 'test (nochange).ipynb'), [], False),
 ]
 
+READ_ONLY_CASES = [
+    (fixture('metadata', 'test_metadata.ipynb'), None, ['--verify'], 1),
+    (fixture('metadata', 'test_metadata.ipynb'), None, ['--dry-run'], 0),
+    (
+        fixture('metadata', 'test_metadata.ipynb'),
+        fixture('metadata', 'test_metadata.ipynb.expected'),
+        ['--textconv'],
+        0,
+    ),
+]
+
 ERR_OUTPUT_CASES = [
     (
         fixture('metadata', 'test_metadata.ipynb'),
