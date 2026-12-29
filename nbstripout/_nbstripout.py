@@ -432,7 +432,7 @@ def process_zeppelin_notebook(
     if output_stream.seekable():
         output_stream.seek(0)
         output_stream.truncate()
-    json.dump(nb_stripped, output_stream, indent=2)
+    json.dump(nb_stripped, output_stream, indent=2, ensure_ascii=False)
     output_stream.write('\n')
     output_stream.flush()
     return any_change
