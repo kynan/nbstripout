@@ -181,7 +181,7 @@ def _get_attrfile(git_config: str, install_location: str = INSTALL_LOCATION_LOCA
             try:
                 attrfile = check_output(git_config + ['core.attributesFile'], universal_newlines=True).strip()
             except CalledProcessError:
-                config_dir = environ.get('XDG_CONFIG_DIR', path.expanduser('~/.config'))
+                config_dir = environ.get('XDG_CONFIG_HOME') or path.expanduser('~/.config')
                 attrfile = path.join(config_dir, 'git', 'attributes')
         else:
             git_dir = check_output(['git', 'rev-parse', '--git-dir'], universal_newlines=True).strip()
