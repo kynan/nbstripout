@@ -139,6 +139,19 @@ def test_nochange_notebook_unchanged():
     assert zpln_mtime_after == zpln_mtime_before
 
 
+def test_zeppelin_keeps_unicode(tmp_path: Path):
+    notebook = tmp_path / 'unicode.zpln'
+    notebook.write_text(
+        '{"paragraphs": [{"text": "%md café 日本語", "results": {"code": "SUCCESS"}}]}', encoding='utf-8'
+    )
+
+    run([nbstripout_exe(), '--mode', 'zeppelin', notebook], check=True)
+
+    contents = notebook.read_text(encoding='utf-8')
+    assert '"text": "%md café 日本語"' in contents
+    assert 'SUCCESS' not in contents
+
+
 @pytest.mark.parametrize('input_file, expected_file, args, returncode', READ_ONLY_CASES)
 def test_read_only_notebook(
     input_file: Path, expected_file: Path | None, args: list[str], returncode: int, tmp_path: Path
