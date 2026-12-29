@@ -6,7 +6,7 @@ from re import Pattern
 from subprocess import PIPE, run
 
 import pytest
-from e2e_cases import DRY_RUN_CASES, ERR_OUTPUT_CASES, TEST_CASES
+from e2e_cases import DRY_RUN_CASES, ERR_OUTPUT_CASES, READ_ONLY_CASES, TEST_CASES
 
 NOTEBOOKS_FOLDER = Path('tests/fixtures/e2e')
 
@@ -137,6 +137,30 @@ def test_nochange_notebook_unchanged():
     zpln_mtime_after = zpln_file.stat().st_mtime_ns
 
     assert zpln_mtime_after == zpln_mtime_before
+
+
+@pytest.mark.parametrize('input_file, expected_file, args, returncode', READ_ONLY_CASES)
+def test_read_only_notebook(
+    input_file: Path, expected_file: Path | None, args: list[str], returncode: int, tmp_path: Path
+):
+    notebook = tmp_path / input_file.name
+    contents = input_file.read_bytes()
+    notebook.write_bytes(contents)
+    mode = notebook.stat().st_mode
+    notebook.chmod(mode & ~0o222)
+    try:
+        if os.access(notebook, os.W_OK):
+            pytest.skip('The current user can still write to the notebook')
+        pc = run([nbstripout_exe(), notebook] + args, stdout=PIPE, encoding='utf-8', check=False)
+    finally:
+        notebook.chmod(mode)
+
+    expected = (
+        expected_file.read_text(encoding='utf-8') if expected_file else f'Dry run: would have stripped {notebook}\n'
+    )
+    assert pc.returncode == returncode
+    assert pc.stdout == expected
+    assert notebook.read_bytes() == contents
 
 
 def test_newline_behavior(tmp_path: Path):
