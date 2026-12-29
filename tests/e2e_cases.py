@@ -118,6 +118,11 @@ TEST_CASES = [
         fixture('zeppelin', 'test_zeppelin.zpln.expected'),
         ['--mode', 'zeppelin'],
     ),
+    (
+        fixture('zeppelin', 'test_zeppelin.zpln'),
+        fixture('zeppelin', 'test_zeppelin.zpln.expected'),
+        [],
+    ),
 ]
 
 DRY_RUN_CASES = [

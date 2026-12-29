@@ -7,6 +7,7 @@ import pytest
 
 # fix this before pytester.chdir() happens
 DIFF_FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'diff'
+ZEPPELIN_FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'e2e' / 'zeppelin'
 
 
 def test_install(pytester: pytest.Pytester):
@@ -125,6 +126,18 @@ Diff Attributes:
     r = pytester.run('nbstripout', '--status')
     r.stdout.fnmatch_lines(['nbstripout is not installed in repository *'])
     assert r.ret == 1
+
+
+def test_git_add_zeppelin(pytester: pytest.Pytester):
+    pytester.run('git', 'init')
+    pytester.run('nbstripout', '--install')
+    notebook = pytester.path / 'notebook.zpln'
+    notebook.write_bytes((ZEPPELIN_FIXTURES / 'test_zeppelin.zpln').read_bytes())
+
+    assert pytester.run('git', 'add', 'notebook.zpln').ret == 0
+
+    r = pytester.run('git', 'show', ':notebook.zpln')
+    assert r.outlines == (ZEPPELIN_FIXTURES / 'test_zeppelin.zpln.expected').read_text(encoding='utf-8').splitlines()
 
 
 def test_git_diff_nodiff(pytester: pytest.Pytester):
