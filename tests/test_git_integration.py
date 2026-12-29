@@ -29,6 +29,17 @@ def test_install(pytester: pytest.Pytester):
     assert re.match(r'.*python.* -m nbstripout -t', config['diff "ipynb"']['textconv'])
 
 
+def test_install_global_xdg_config_home(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(pytester.path / 'xdg'))
+    pytester.run('git', 'init')
+
+    assert pytester.run('nbstripout', '--install', '--global').ret == 0
+
+    # git itself has to pick up the attributes
+    r = pytester.run('git', 'check-attr', 'filter', '--', 'notebook.ipynb')
+    assert r.outlines == ['notebook.ipynb: filter: nbstripout']
+
+
 def test_install_different_python(pytester: pytest.Pytester):
     pytester.run('git', 'init')
     assert pytester.run('nbstripout', '--is-installed').ret == 1
