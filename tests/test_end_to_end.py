@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -173,6 +174,26 @@ def test_read_only_notebook(
     )
     assert pc.returncode == returncode
     assert pc.stdout == expected
+    assert notebook.read_bytes() == contents
+
+
+@pytest.mark.parametrize(
+    'cell',
+    [
+        pytest.param({'source': ['print(1)']}, id='code cell without outputs'),
+        pytest.param({'source': ['"\ud83d"'], 'outputs': []}, id='lone surrogate'),
+    ],
+)
+def test_notebook_kept_if_writing_fails(cell: dict, tmp_path: Path):
+    cell = {'cell_type': 'code', 'execution_count': 1, 'metadata': {}, **cell}
+    notebook = tmp_path / 'notebook.ipynb'
+    notebook.write_text(json.dumps({'cells': [cell], 'metadata': {}, 'nbformat': 4, 'nbformat_minor': 4}))
+    contents = notebook.read_bytes()
+
+    pc = run([nbstripout_exe(), notebook], stderr=PIPE, encoding='utf-8', check=False)
+
+    assert pc.returncode == 1
+    assert 'Could not strip' in pc.stderr
     assert notebook.read_bytes() == contents
 
 
