@@ -396,10 +396,12 @@ def process_jupyter_notebook(
 
     if output_stream.seekable():
         output_stream.seek(0)
-        output_stream.truncate()
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', category=UserWarning)
         nbformat.write(nb_stripped, output_stream)
+    # Truncate only after writing, so that the notebook is kept if serializing or encoding it fails.
+    if output_stream.seekable():
+        output_stream.truncate()
     try:
         output_stream.flush()
     except BrokenPipeError:
