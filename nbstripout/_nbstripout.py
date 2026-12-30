@@ -212,14 +212,23 @@ def install(
     install_location: str = INSTALL_LOCATION_LOCAL,
     python: str | None = None,
     attrfile: str | None = None,
+    keep_count: bool = False,
+    keep_output: bool | None = None,
 ) -> int:
     """Install the git filter and set the git attributes."""
     try:
         filepath = f'"{PureWindowsPath(python or sys.executable).as_posix()}" -m nbstripout'
-        check_call(git_config + ['filter.nbstripout.clean', filepath])
+        extra_flags = []
+        if keep_count:
+            extra_flags.append('--keep-count')
+        if keep_output:
+            extra_flags.append('--keep-output')
+        clean_cmd = ' '.join([filepath, *extra_flags])
+        diff_cmd = ' '.join([filepath, '-t', *extra_flags])
+        check_call(git_config + ['filter.nbstripout.clean', clean_cmd])
         check_call(git_config + ['filter.nbstripout.smudge', 'cat'])
         check_call(git_config + ['filter.nbstripout.required', 'true'])
-        check_call(git_config + ['diff.ipynb.textconv', filepath + ' -t'])
+        check_call(git_config + ['diff.ipynb.textconv', diff_cmd])
         attrfile = _get_attrfile(git_config, install_location, attrfile)
     except FileNotFoundError:
         print('Installation failed: git is not on path!', file=sys.stderr)
@@ -568,7 +577,16 @@ def main():
         install_location = INSTALL_LOCATION_LOCAL
 
     if args.install:
-        raise SystemExit(install(git_config, install_location, python=args._python, attrfile=args.attributes))
+        raise SystemExit(
+            install(
+                git_config,
+                install_location,
+                python=args._python,
+                attrfile=args.attributes,
+                keep_count=args.keep_count,
+                keep_output=args.keep_output,
+            )
+        )
     if args.uninstall:
         raise SystemExit(uninstall(git_config, install_location, attrfile=args.attributes))
     if args.is_installed:
