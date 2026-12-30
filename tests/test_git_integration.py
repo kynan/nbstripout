@@ -7,6 +7,7 @@ import pytest
 
 # fix this before pytester.chdir() happens
 DIFF_FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'diff'
+E2E_FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'e2e'
 
 
 def test_install(pytester: pytest.Pytester):
@@ -43,6 +44,30 @@ def test_install_different_python(pytester: pytest.Pytester):
     assert config['filter "nbstripout"']['smudge'] == 'cat'
     assert re.match(r'.*DIFFERENTPYTHON.* -m nbstripout -t', config['diff "ipynb"']['textconv'])
     assert sys.executable not in config['diff "ipynb"']['textconv']
+
+
+def test_install_linked_worktree(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch):
+    pytester.run('git', 'init', 'main')
+    monkeypatch.chdir('main')
+    commit_args = ['commit', '--allow-empty', '--message', 'initial commit']
+    pytester.run('git', '-c', 'user.name=test', '-c', 'user.email=test@example.com', *commit_args)
+    assert pytester.run('git', 'worktree', 'add', '../linked').ret == 0
+
+    # do the install in the linked worktree and verify
+    monkeypatch.chdir('../linked')
+    pytester.run('nbstripout', '--install')
+    assert pytester.run('nbstripout', '--is-installed').ret == 0
+
+    # the filter is applied when adding a notebook
+    Path('test.ipynb').write_text((E2E_FIXTURES / 'metadata' / 'test_metadata.ipynb').read_text())
+    pytester.run('git', 'add', 'test.ipynb')
+    expected = (E2E_FIXTURES / 'metadata' / 'test_metadata.ipynb.expected').read_text()
+    assert pytester.run('git', 'show', ':test.ipynb').outlines == expected.splitlines()
+
+    # uninstall and verify
+    pytester.run('nbstripout', '--uninstall')
+    assert pytester.run('nbstripout', '--is-installed').ret == 1
+    assert '*.ipynb' not in Path('../main/.git/info/attributes').read_text()
 
 
 def test_uninstall(pytester: pytest.Pytester):
