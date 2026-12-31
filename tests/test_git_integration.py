@@ -56,6 +56,81 @@ def test_install_different_python(pytester: pytest.Pytester):
     assert sys.executable not in config['diff "ipynb"']['textconv']
 
 
+@pytest.mark.parametrize(
+    'flags, expected_flags',
+    [
+        (['--keep-count'], ['--keep-count']),
+        (['--keep-output'], ['--keep-output']),
+        (['--keep-count', '--keep-output'], ['--keep-count', '--keep-output']),
+    ],
+)
+def test_install_persists_keep_flags(pytester: pytest.Pytester, flags: list[str], expected_flags: list[str]):
+    pytester.run('git', 'init')
+    assert pytester.run('nbstripout', '--install', *flags).ret == 0
+    assert pytester.run('nbstripout', '--is-installed').ret == 0
+
+    config = ConfigParser()
+    config.read('.git/config')
+    clean = config['filter "nbstripout"']['clean']
+    textconv = config['diff "ipynb"']['textconv']
+    for flag in expected_flags:
+        assert clean.endswith(flag) or f' {flag} ' in clean
+        assert textconv.endswith(flag) or f' {flag} ' in textconv
+    for flag in {'--keep-count', '--keep-output'} - set(expected_flags):
+        assert flag not in clean
+        assert flag not in textconv
+    assert clean.split(' -m nbstripout ')[1].split() == expected_flags
+    assert textconv.split(' -m nbstripout -t ')[1].split() == expected_flags
+
+
+def test_git_diff_install_keep_output(pytester: pytest.Pytester):
+    pytester.run('git', 'init')
+    pytester.run('git', 'config', '--local', 'filter.nbstripout.extrakeys', ' ')
+    assert pytester.run('nbstripout', '--install', '--keep-output').ret == 0
+
+    r = pytester.run(
+        'git',
+        'diff',
+        '--no-index',
+        '--no-ext-diff',
+        '--unified=0',
+        '--exit-code',
+        '-a',
+        '--no-prefix',
+        DIFF_FIXTURES / 'test_diff.ipynb',
+        DIFF_FIXTURES / 'test_diff_output.ipynb',
+    )
+    assert r.ret == 1
+    assert '"output_type": "stream"' in r.stdout.str()
+    assert '"aou\\n"' in r.stdout.str()
+
+
+def test_git_diff_install_keep_count(pytester: pytest.Pytester):
+    pytester.run('git', 'init')
+    pytester.run('git', 'config', '--local', 'filter.nbstripout.extrakeys', ' ')
+    assert pytester.run('nbstripout', '--install', '--keep-count').ret == 0
+
+    other = pytester.path / 'other_count.ipynb'
+    content = (DIFF_FIXTURES / 'test_diff.ipynb').read_text()
+    other.write_text(content.replace('"execution_count": 5', '"execution_count": 9'))
+
+    r = pytester.run(
+        'git',
+        'diff',
+        '--no-index',
+        '--no-ext-diff',
+        '--unified=0',
+        '--exit-code',
+        '-a',
+        '--no-prefix',
+        DIFF_FIXTURES / 'test_diff.ipynb',
+        other,
+    )
+    assert r.ret == 1
+    assert '-   "execution_count": 5,' in r.stdout.str()
+    assert '+   "execution_count": 9,' in r.stdout.str()
+
+
 def test_uninstall(pytester: pytest.Pytester):
     pytester.run('git', 'init')
     # add extra filter at the start, so we can check we don't remove it
