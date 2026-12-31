@@ -142,11 +142,14 @@ INSTALL_LOCATION_LOCAL = 'local'
 INSTALL_LOCATION_GLOBAL = 'global'
 INSTALL_LOCATION_SYSTEM = 'system'
 
+# git prints paths and config values in UTF-8 on Windows, not in the ANSI code page
+GIT_ENCODING = sys.getfilesystemencoding()
+
 
 def _get_system_gitconfig_folder() -> str:
     try:
         git_config_output = check_output(
-            ['git', 'config', '--system', '--list', '--show-origin'], universal_newlines=True, stderr=STDOUT
+            ['git', 'config', '--system', '--list', '--show-origin'], encoding=GIT_ENCODING, stderr=STDOUT
         ).strip()
 
         # If the output is empty, it means the file exists but is empty, so we cannot get the path.
@@ -154,7 +157,7 @@ def _get_system_gitconfig_folder() -> str:
         if git_config_output == '':
             check_call(['git', 'config', '--system', 'filter.nbstripoutput.test', 'test'])
             git_config_output = check_output(
-                ['git', 'config', '--system', '--list', '--show-origin'], universal_newlines=True
+                ['git', 'config', '--system', '--list', '--show-origin'], encoding=GIT_ENCODING
             ).strip()
             check_call(['git', 'config', '--system', '--unset', 'filter.nbstripoutput.test'])
 
@@ -173,18 +176,18 @@ def _get_attrfile(git_config: str, install_location: str = INSTALL_LOCATION_LOCA
     if not attrfile:
         if install_location == INSTALL_LOCATION_SYSTEM:
             try:
-                attrfile = check_output(git_config + ['core.attributesFile'], universal_newlines=True).strip()
+                attrfile = check_output(git_config + ['core.attributesFile'], encoding=GIT_ENCODING).strip()
             except CalledProcessError:
                 config_dir = _get_system_gitconfig_folder()
                 attrfile = path.join(config_dir, 'gitattributes')
         elif install_location == INSTALL_LOCATION_GLOBAL:
             try:
-                attrfile = check_output(git_config + ['core.attributesFile'], universal_newlines=True).strip()
+                attrfile = check_output(git_config + ['core.attributesFile'], encoding=GIT_ENCODING).strip()
             except CalledProcessError:
                 config_dir = environ.get('XDG_CONFIG_HOME') or path.expanduser('~/.config')
                 attrfile = path.join(config_dir, 'git', 'attributes')
         else:
-            git_dir = check_output(['git', 'rev-parse', '--git-dir'], universal_newlines=True).strip()
+            git_dir = check_output(['git', 'rev-parse', '--git-dir'], encoding=GIT_ENCODING).strip()
             attrfile = path.join(git_dir, 'info', 'attributes')
 
     attrfile = path.expanduser(attrfile)
@@ -300,13 +303,13 @@ def status(git_config: str, install_location: str = INSTALL_LOCATION_LOCAL, verb
             location = 'globally'
         else:
             git_dir = path.dirname(
-                path.abspath(check_output(['git', 'rev-parse', '--git-dir'], universal_newlines=True).strip())
+                path.abspath(check_output(['git', 'rev-parse', '--git-dir'], encoding=GIT_ENCODING).strip())
             )
             location = f"in repository '{git_dir}'"
 
-        clean = check_output(git_config + ['filter.nbstripout.clean'], universal_newlines=True).strip()
-        smudge = check_output(git_config + ['filter.nbstripout.smudge'], universal_newlines=True).strip()
-        diff = check_output(git_config + ['diff.ipynb.textconv'], universal_newlines=True).strip()
+        clean = check_output(git_config + ['filter.nbstripout.clean'], encoding=GIT_ENCODING).strip()
+        smudge = check_output(git_config + ['filter.nbstripout.smudge'], encoding=GIT_ENCODING).strip()
+        diff = check_output(git_config + ['diff.ipynb.textconv'], encoding=GIT_ENCODING).strip()
 
         if install_location in {INSTALL_LOCATION_SYSTEM, INSTALL_LOCATION_GLOBAL}:
             attrfile = _get_attrfile(git_config, install_location)
@@ -319,13 +322,13 @@ def status(git_config: str, install_location: str = INSTALL_LOCATION_LOCAL, verb
                 attributes = ''.join(line for line in attrs if 'filter' in line).strip()
                 diff_attributes = ''.join(line for line in attrs if 'diff' in line).strip()
         else:
-            attributes = check_output(['git', 'check-attr', 'filter', '--', '*.ipynb'], universal_newlines=True).strip()
+            attributes = check_output(['git', 'check-attr', 'filter', '--', '*.ipynb'], encoding=GIT_ENCODING).strip()
             diff_attributes = check_output(
-                ['git', 'check-attr', 'diff', '--', '*.ipynb'], universal_newlines=True
+                ['git', 'check-attr', 'diff', '--', '*.ipynb'], encoding=GIT_ENCODING
             ).strip()
 
         try:
-            extra_keys = check_output(git_config + ['filter.nbstripout.extrakeys'], universal_newlines=True).strip()
+            extra_keys = check_output(git_config + ['filter.nbstripout.extrakeys'], encoding=GIT_ENCODING).strip()
         except CalledProcessError:
             extra_keys = ''
 
@@ -576,6 +579,7 @@ def main():
     if args.is_installed:
         raise SystemExit(status(git_config, install_location, verbose=False))
     if args.status:
+        sys.stdout.reconfigure(errors='backslashreplace')
         raise SystemExit(status(git_config, install_location, verbose=True))
     if args.version:
         print(__version__)
@@ -596,7 +600,7 @@ def main():
         extra_keys.extend(
             check_output(
                 (git_config if args._system or args._global else ['git', 'config']) + ['filter.nbstripout.extrakeys'],
-                universal_newlines=True,
+                encoding=GIT_ENCODING,
             )
             .strip()
             .split()
@@ -611,7 +615,7 @@ def main():
             check_output(
                 (git_config if args._system or args._global else ['git', 'config'])
                 + ['filter.nbstripout.keepmetadatakeys'],
-                universal_newlines=True,
+                encoding=GIT_ENCODING,
             )
             .strip()
             .split()

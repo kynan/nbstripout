@@ -40,6 +40,25 @@ def test_install_global_xdg_config_home(pytester: pytest.Pytester, monkeypatch: 
     assert r.outlines == ['notebook.ipynb: filter: nbstripout']
 
 
+def test_install_non_ascii_path(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch):
+    # git only prints an absolute git dir when it is run from a subfolder
+    notebooks = pytester.mkdir('Łukasz') / 'notebooks'
+    notebooks.mkdir()
+    pytester.run('git', 'init', 'Łukasz')
+    monkeypatch.chdir(notebooks)
+
+    assert pytester.run('nbstripout', '--install').ret == 0
+
+    # git itself has to pick up the attributes
+    r = pytester.run('git', 'check-attr', 'filter', '--', 'notebook.ipynb')
+    assert r.outlines == ['notebook.ipynb: filter: nbstripout']
+    assert pytester.run('nbstripout', '--is-installed').ret == 0
+    assert pytester.run('nbstripout', '--status').ret == 0
+
+    assert pytester.run('nbstripout', '--uninstall').ret == 0
+    assert pytester.run('nbstripout', '--is-installed').ret == 1
+
+
 def test_install_different_python(pytester: pytest.Pytester):
     pytester.run('git', 'init')
     assert pytester.run('nbstripout', '--is-installed').ret == 1
