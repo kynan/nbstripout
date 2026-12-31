@@ -184,8 +184,10 @@ def _get_attrfile(git_config: str, install_location: str = INSTALL_LOCATION_LOCA
                 config_dir = environ.get('XDG_CONFIG_HOME') or path.expanduser('~/.config')
                 attrfile = path.join(config_dir, 'git', 'attributes')
         else:
-            git_dir = check_output(['git', 'rev-parse', '--git-dir'], universal_newlines=True).strip()
-            attrfile = path.join(git_dir, 'info', 'attributes')
+            # In a linked worktree, git reads this file from the main repository, not from the worktree's own git dir.
+            attrfile = check_output(
+                ['git', 'rev-parse', '--git-path', 'info/attributes'], universal_newlines=True
+            ).strip()
 
     attrfile = path.expanduser(attrfile)
     if path.dirname(attrfile):
