@@ -64,7 +64,7 @@ For using Zeppelin mode while processing files with other extensions use:
 Write to stdout e.g. to use as part of a shell pipeline:
 
     cat FILE.ipynb | nbstripout > OUT.ipynb
-    cat FILE.zpln | nbstripout -m zeppelin > OUT.zpln
+    cat FILE.zpln | nbstripout > OUT.zpln
 
 or
 

@@ -30,7 +30,7 @@ For using Zeppelin mode while processing files with other extensions use:
 Use as part of a shell pipeline: ::
 
     cat FILE.ipynb | nbstripout > OUT.ipynb
-    cat FILE.zpln | nbstripout -m zeppelin > OUT.zpln
+    cat FILE.zpln | nbstripout > OUT.zpln
 
 Set up the git filter and attributes as described in the manual installation
 instructions below: ::
@@ -440,6 +440,17 @@ def process_zeppelin_notebook(
     return any_change
 
 
+def _is_zeppelin_notebook(text: str) -> bool:
+    # Only parse the JSON a second time if it might be a Zeppelin notebook.
+    if '"paragraphs"' not in text:
+        return False
+    try:
+        nb = json.loads(text)
+    except ValueError:
+        return False
+    return isinstance(nb, dict) and 'paragraphs' in nb and 'nbformat' not in nb
+
+
 def main():
     parser = ArgumentParser(epilog=__doc__, formatter_class=RawDescriptionHelpFormatter)
     task = parser.add_mutually_exclusive_group()
@@ -641,9 +652,8 @@ def main():
             file_mode = 'r+' if in_place else 'r'
             with open(filename, file_mode, encoding='utf-8', newline=newline) as f:
                 out = f if in_place else output_stream
-                if process_notebook(
-                    input_stream=f, output_stream=out, args=args, extra_keys=extra_keys, filename=filename
-                ):
+                process_file = process_zeppelin_notebook if filename.endswith('.zpln') else process_notebook
+                if process_file(input_stream=f, output_stream=out, args=args, extra_keys=extra_keys, filename=filename):
                     any_change = True
 
         except nbformat.reader.NotJSONError:
@@ -658,6 +668,10 @@ def main():
             raise
 
     if not args.files and input_stream:
+        # git runs the filter without --mode for both *.ipynb and *.zpln, so look at the content.
+        input_stream = io.StringIO(input_stream.read())
+        if _is_zeppelin_notebook(input_stream.getvalue()):
+            process_notebook = process_zeppelin_notebook
         try:
             if process_notebook(input_stream, output_stream, args, extra_keys):
                 any_change = True
