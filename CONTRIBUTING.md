@@ -3,7 +3,10 @@
 Development of nbstripout happens on
 [GitHub](https://github.com/kynan/nbstripout) -
 [bug reports](https://github.com/kynan/nbstripout/issues) and
-[pull requests](https://github.com/kynan/nbstripout/pulls) welcome!
+[pull requests](https://github.com/kynan/nbstripout/pulls).
+
+Unless the fix is trivial and/or non-breaking (e.g documentation change) please start out with a detailed issue [issue](https://github.com/kynan/nbstripout/issues), 
+after a consesus has been agreed upon you may opt for a pull request (PR) afterwards!
 
 ## How to get started
 
